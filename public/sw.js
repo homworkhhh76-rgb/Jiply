@@ -1,5 +1,5 @@
-const CACHE='jibli-install-v16-rotate-share';
-const STATIC=['./logo.png','./icon-192.png','./icon-512.png','./manifest.webmanifest','./offline-admin.js','./boundaries.js','./share-admin.js','./s.html','./index.html','./admin.html'];
+const CACHE='jibli-install-v15-resumable-parts';
+const STATIC=['./logo.png','./icon-192.png','./icon-512.png','./manifest.webmanifest','./offline-admin.js','./index.html','./admin.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(STATIC)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('jibli-install-')&&k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()]))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url),local=u.origin===self.location.origin,staticFile=(u.pathname===new URL('./',self.registration.scope).pathname)||STATIC.some(p=>new URL(p,self.registration.scope).pathname===u.pathname),leaflet=u.hostname==='unpkg.com'&&u.pathname.startsWith('/leaflet@1.9.4/dist/');if(!(local&&staticFile||leaflet))return;e.respondWith(caches.open(CACHE).then(async c=>{let cached=await c.match(e.request,{ignoreSearch:true});if(!cached&&local&&u.pathname===new URL('./',self.registration.scope).pathname)cached=await c.match('./index.html');if(cached)return cached;try{let r=await fetch(e.request);if(r.ok||r.type==='opaque')await c.put(e.request,r.clone());return r}catch{return new Response('',{status:503})}}))});
